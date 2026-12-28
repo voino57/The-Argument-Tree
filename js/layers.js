@@ -70,7 +70,7 @@ addLayer("l", {
         },
         21: {
         title: "Какие?",
-        description: "Какие? Как? Зачем? Почему? И многие вопросы вы узнаете в процессе продвижения! В этом случае открывает (ошибки аргументации)",
+        description: "Какие ЛОГИЧЕСКИЕ ошибки бывают в спорах?",
         cost: new Decimal(5),
         unlocked() {
             return hasUpgrade("l", 14)
@@ -100,7 +100,7 @@ addLayer("l", {
         },
         32: {
         title: "Специальность",
-        description: "Есть и те, кто намеренно это делает! И эти люди довольно плохи! А эффект такой: при убедительном тезисе 2.5x",
+        description: "Или же (манипуляция). Это когда человек специально ошибается во время спора. И не особо в хороших целях... А эффект такой: 2.5x при убедительном тезисе",
         cost: new Decimal(30),
         effect() {
            return new Decimal(1.5)
@@ -114,6 +114,8 @@ addLayer("l", {
 
     gainMult() { 
         mult = new Decimal(1)
+        if(player.g.Active)
+            mult = mult.div(2)
         return mult
     },
 
@@ -153,7 +155,14 @@ addLayer("o", {
         done() {  
             return player.o.points.gte(1) 
         },
-    }
+        },
+        1: {
+        requirementDescription: "Вторая ошибка",
+        effectDescription: "Вторая ошибка - поспешное обобщение. Когда из нескольких примеров обвиняют всех людей в чём-то",
+        done() {  
+            return player.o.points.gte(2) 
+        },
+        }
     },
 
 
@@ -224,7 +233,7 @@ addLayer("n", {
                 : "Другой тезис: убедительность " + "x" + format(new Decimal(2).add(y))
         },
         canClick() {
-            return player.n.joy == 0 || player.n.запутанность >= 8 ;
+            return player.n.joy == 0 || player.n.запутанность >= 2 ;
         },
         onClick() {
          player.n.joy = player.n.joy == 0 ? 1 : 0;
@@ -237,13 +246,16 @@ addLayer("n", {
 update(diff) {
     let x = new Decimal(0)
     let y = new Decimal(0)
+    let act = new Decimal(1)
+    if (player.g.Active)
+        act = act.add(0.5)
     if (hasUpgrade("n", 12))
         x = x.add(0.01)
     if (hasUpgrade("n", 12))
         y = y.add(5)
     if (player.n.joy == 1) {
         player.n.запутанность = player.n.запутанность.times(
-            new Decimal(1.1).pow(diff))
+            new Decimal(new Decimal(1.1).times(act)).pow(diff))
     }
     if (player.n.запутанность.gte(new Decimal(10).add(y))) {
     layerDataReset("l");
@@ -285,4 +297,114 @@ update(diff) {
     },
 
     layerShown(){return (hasMilestone("o", 0))}
+})
+addLayer("g", {
+    name: "Поспешное обобщение", 
+    row: 1, 
+    symbol: "g", 
+    position: 1, 
+    branches: ["l"],
+    startData() { return {
+        unlocked: false,
+		points: new Decimal(0),
+        people: new Decimal(1),
+        generate: false,
+        divide: false,
+        Timer: 0,
+        Active: false,
+    }},
+
+    color: "#c2c2c2",
+    requires: new Decimal(25), 
+    resource: "Поспешное обобщение", 
+    baseResource: "Аргумент", 
+
+    baseAmount() {return player.l.points}, 
+    type() {
+    return "normal"
+    },
+    exponent: 0.5,
+
+    clickables: {
+    12: {
+    title: ">",
+    onClick() {
+        player.g.divide = false;
+        player.g.generate = true;
+    },
+    canClick() {
+            if (!player.g.Active) {
+             return !player.g.generate;
+            }
+        },
+    },
+    11: {
+    title: "<",
+    onClick() {
+        player.g.divide = true;
+        player.g.generate = false;
+    },
+    canClick() {
+            return player.g.generate;
+        },
+    },
+},
+
+    update(diff) {
+        if (player.g.generate == true) {
+            player.g.people = player.g.people.times(
+        new Decimal(2).pow(diff))
+            }
+        if (player.g.divide == true) {
+            player.g.people = player.g.people.div(
+        new Decimal(2).pow(diff))
+            }
+        if (player.g.people.lt(1)) {
+        player.g.divide = false;
+        player.g.generate = false;
+        }
+        if (player.g.people.gte(10000) && !player.g.Active) {
+        player.g.Active = true;
+        player.g.Timer = 30;
+        }
+        if (player.g.Active) {
+            player.g.Timer -= diff
+            player.g.generate = false
+
+            if (player.g.Timer <= 0) {
+                player.g.people = new Decimal(1)
+                player.g.Active = false
+                player.g.generate = false;
+                player.g.divide = false;
+            }
+        }
+
+    },
+
+    gainMult() { 
+        mult = new Decimal(1)
+        return mult
+    },
+
+    gainExp() { 
+        return new Decimal(1)
+    },
+
+
+    tabFormat: [
+    "main-display",
+    "prestige-button",
+    ["display-text", function() {
+    return player.g.Active
+        ? "Осталось " + format(player.g.Timer) + "сек"
+        : "";
+    }],
+    ["display-text", function() {
+        return "людей: " + format(player.g.people);
+    }],
+    "upgrades",
+    "clickables",
+],
+
+    layerShown(){return hasMilestone("o", 1)}
 })

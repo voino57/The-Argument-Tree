@@ -59,6 +59,10 @@ function getPointGen() {
 		gain = gain.times(upgradeEffect("l", 31))
 	if (hasUpgrade("l", 31) && player.n.joy == 0)
 		gain = gain.times(0.8)
+	if (player.g.people.lte(100))
+		gain = gain.times(new Decimal(1).add(player.g.people.log(10).div(2)))
+	if (player.g.Active)
+		gain = gain.div(3)
 	return gain
 }
 
