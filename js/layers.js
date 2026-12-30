@@ -68,6 +68,20 @@ addLayer("l", {
             return hasUpgrade("l", 13)
         },
         },
+        15: {
+        title: "(Подкрепление тезиса)",
+        description: "Чем подкрепить тезис? Аргументом! Тезис влияет на аргумент",
+        cost: new Decimal(50),
+        effect() {
+            return new Decimal(player.points).log(4).pow(0.65)
+        },
+        effectDisplay() {
+            return "x" + format(upgradeEffect("l", 15)) 
+        },
+        unlocked() {
+            return hasUpgrade("g", 22)
+        },
+        },
         21: {
         title: "Какие?",
         description: "Какие ЛОГИЧЕСКИЕ ошибки бывают в спорах?",
@@ -114,6 +128,10 @@ addLayer("l", {
 
     gainMult() { 
         mult = new Decimal(1)
+        if (hasUpgrade("l", 15))
+            mult = mult.times(upgradeEffect("l", 15))
+        if (player.g.people.gte(100) && player.g.people.lte(10000))
+            mult = mult.times(new Decimal(1).add(player.g.people.max(100).log(100).div(2)))
         if(player.g.Active)
             mult = mult.div(2)
         return mult
@@ -326,7 +344,7 @@ addLayer("g", {
     exponent: 0.5,
 
     clickables: {
-    12: {
+    13: {
     title: ">",
     onClick() {
         player.g.divide = false;
@@ -334,8 +352,28 @@ addLayer("g", {
     },
     canClick() {
             if (!player.g.Active) {
-             return !player.g.generate;
+             return !player.g.generate
             }
+        },
+        unlocked() {
+            return hasUpgrade("g", 11);
+        },
+    },
+    12: {
+    title: "STOP",
+    onClick() {
+        player.g.divide = false;
+        player.g.generate = false;
+        player.l.points = player.l.points.times(0.90)
+        player.points = player.points.times(0.85)
+    },
+    canClick() {
+            if (!player.g.Active) {
+             return true
+            }
+        },
+        unlocked() {
+            return hasUpgrade("g", 12);
         },
     },
     11: {
@@ -345,19 +383,102 @@ addLayer("g", {
         player.g.generate = false;
     },
     canClick() {
-            return player.g.generate;
+            return player.g.generate 
+        },
+    unlocked() {
+            return hasUpgrade("g", 11);
         },
     },
 },
+ milestones: {
+        0: {
+        requirementDescription: "1-100 людей",
+        effectDescription() {
+            return "Люди влияют на тезис: " + "x" + format(new Decimal(1).add(player.g.people.min(100).log(10).div(2)))
+        },
+        done() {  
+            return player.g.people.gte(100) && hasUpgrade("g", 21)
+        },
+        unlocked() {
+            return hasUpgrade("g", 21);
+        },
+        },
+        1: {
+        requirementDescription: "100-10000 людей",
+        effectDescription() {
+            return "Люди влияют на аргумент: " + "x" + format(new Decimal(1).add(player.g.people.log(100).div(2)))
+        },
+        done() {  
+            return player.g.people.gte(100) && hasUpgrade("g", 21)
+        },
+        unlocked() {
+            return hasUpgrade("g", 21);
+        },
+        },
+        2: {
+        requirementDescription: "1000-10000 людей",
+        effectDescription() {
+            return "Людей слишком много! " + "/" + format(new Decimal(1).add(player.g.people.log(100))) + " тезис"
+        },
+        done() {  
+            return player.g.people.gte(100) && hasUpgrade("g", 21)
+        },
+        unlocked() {
+            return hasUpgrade("g", 21);
+        },
+        },
+    },
+upgrades: {
+        11: {
+        title: "Поспешное обобщение",
+        description: "Тем больше людей, чем круче! Делай больше аргументов и тезисов с БОЛЬШИМ количеством людей!!! Будет круто, обещаю)",
+        cost: new Decimal(1),
+        },
+        12: {
+        title: "(Контроль обобщения)",
+        description: "Теперь люди ещё быстрее прибавлются, но теперь ты хотя бы можешь это прекратить, конечно же с жертвой",
+        cost: new Decimal(2),
+        unlocked() {
+            return hasUpgrade("g", 11);
+        },
+        },
+        21: {
+        title: "Больше информаций",
+        description: "Теперь можешь узнать, что дают люди",
+        cost: new Decimal(25),
+
+        currencyDisplayName: "Аргументов",
+        currencyLayer: "l",
+        currencyInternalName: "points",
+        unlocked() {
+            return hasUpgrade("g", 11);
+        },
+        },
+        22: {
+        title: "Новое улучшение!!!!",
+        description: "Даёт ещё одно улучшение в (аргумент)",
+        cost: new Decimal(50),
+
+        currencyDisplayName: "Аргументов",
+        currencyLayer: "l",
+        currencyInternalName: "points",
+        unlocked() {
+            return hasUpgrade("g", 11);
+        },
+        },
+},
 
     update(diff) {
+        let x = new Decimal(0)
+        if (hasUpgrade("g", 12))
+            x = x.add(1)
         if (player.g.generate == true) {
             player.g.people = player.g.people.times(
-        new Decimal(2).pow(diff))
+        new Decimal(new Decimal(2).add(x)).pow(diff))
             }
         if (player.g.divide == true) {
             player.g.people = player.g.people.div(
-        new Decimal(2).pow(diff))
+        new Decimal(new Decimal(2).add(x)).pow(diff))
             }
         if (player.g.people.lt(1)) {
         player.g.divide = false;
@@ -365,7 +486,7 @@ addLayer("g", {
         }
         if (player.g.people.gte(10000) && !player.g.Active) {
         player.g.Active = true;
-        player.g.Timer = 30;
+        player.g.Timer = 60;
         }
         if (player.g.Active) {
             player.g.Timer -= diff
@@ -394,16 +515,19 @@ addLayer("g", {
     tabFormat: [
     "main-display",
     "prestige-button",
+    "milestones",
     ["display-text", function() {
     return player.g.Active
         ? "Осталось " + format(player.g.Timer) + "сек"
         : "";
     }],
     ["display-text", function() {
-        return "людей: " + format(player.g.people);
+    return hasUpgrade("g", 11)
+       ? "людей: " + format(player.g.people)
+       : "";
     }],
-    "upgrades",
     "clickables",
+    "upgrades",
 ],
 
     layerShown(){return hasMilestone("o", 1)}

@@ -61,6 +61,8 @@ function getPointGen() {
 		gain = gain.times(0.8)
 	if (player.g.people.lte(100))
 		gain = gain.times(new Decimal(1).add(player.g.people.log(10).div(2)))
+	if (player.g.people.gte(1000))
+		gain = gain.div(new Decimal(1).add(player.g.people.log(100)))
 	if (player.g.Active)
 		gain = gain.div(3)
 	return gain
