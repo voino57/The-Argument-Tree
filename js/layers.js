@@ -84,8 +84,11 @@ addLayer("l", {
         },
         21: {
         title: "Какие?",
-        description: "Какие ЛОГИЧЕСКИЕ ошибки бывают в спорах?",
+        description: "Какие ЛОГИЧЕСКИЕ ошибки бывают в спорах? 1.1x к аргументу",
         cost: new Decimal(5),
+        effect() {
+            return new Decimal(1.1)
+        },
         unlocked() {
             return hasUpgrade("l", 14)
         },
@@ -103,10 +106,10 @@ addLayer("l", {
         },
         31: {
         title: "Случайность",
-        description: "Люди могут даже не осознавать того, что они совершили ошибку логики в аргументах, и это довольно частое явление! x1.5 к тезису но 0.8x при логичном тезисе",
+        description: "Люди могут даже не осознавать того, что они совершили ошибку логики в аргументах, и это довольно частое явление! x1.75 к тезису но логичный тезис даёт 0.8x вместо 1.0x тезиса",
         cost: new Decimal(15),
         effect() {
-           return new Decimal(1.5)
+           return new Decimal(1.75)
         },
         unlocked() {
             return hasUpgrade("l", 22)
@@ -116,9 +119,6 @@ addLayer("l", {
         title: "Специальность",
         description: "Или же (манипуляция). Это когда человек специально ошибается во время спора. И не особо в хороших целях... А эффект такой: 2.5x при убедительном тезисе",
         cost: new Decimal(30),
-        effect() {
-           return new Decimal(1.5)
-        },
         unlocked() {
             return hasUpgrade("l", 22)
         },
@@ -128,6 +128,8 @@ addLayer("l", {
 
     gainMult() { 
         mult = new Decimal(1)
+        if (hasUpgrade("l", 21))
+            mult = mult.times(upgradeEffect("l", 21))
         if (hasUpgrade("l", 15))
             mult = mult.times(upgradeEffect("l", 15))
         if (player.g.people.gte(100) && player.g.people.lte(10000))
@@ -176,7 +178,7 @@ addLayer("o", {
         },
         1: {
         requirementDescription: "Вторая ошибка",
-        effectDescription: "Вторая ошибка - поспешное обобщение. Когда из нескольких примеров обвиняют всех людей в чём-то",
+        effectDescription: "Вторая ошибка - поспешное обобщение. Когда обвиняют целых групп лиц из за малых незначительных вещей",
         done() {  
             return player.o.points.gte(2) 
         },
@@ -221,7 +223,7 @@ addLayer("n", {
     },
     12: {
         title: "Иллюзия порядка",
-        description: "Увеличивает лимит запутанностей (да, оно там есть) до 15 и увеличивает скорость убывания запутанности",
+        description: "Увеличивает лимит запутанностей (да, оно там есть) до 30 и увеличивает скорость убывания запутанности",
         cost: new Decimal(1),
         unlocked() {
             return hasUpgrade("n", 11)
@@ -229,11 +231,14 @@ addLayer("n", {
     },
     13: {
         title: "Больше аргументов",
-        description: "Это будет стоить вам довольно дорого, но поможет вам!",
+        description: "Это будет стоить вам довольно дорого, но поможет вам! так же x1.25 к тезису",
         cost: new Decimal(2),
+        effect() {
+            return new Decimal(1.25)
+        },
         unlocked() {
             return hasUpgrade("n", 12)
-        }
+        },
     }
 },
     clickables: {
@@ -268,9 +273,9 @@ update(diff) {
     if (player.g.Active)
         act = act.add(0.5)
     if (hasUpgrade("n", 12))
-        x = x.add(0.01)
+        x = x.add(0.015)
     if (hasUpgrade("n", 12))
-        y = y.add(5)
+        y = y.add(20)
     if (player.n.joy == 1) {
         player.n.запутанность = player.n.запутанность.times(
             new Decimal(new Decimal(1.1).times(act)).pow(diff))
