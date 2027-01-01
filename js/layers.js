@@ -402,7 +402,7 @@ addLayer("g", {
             return "Люди влияют на тезис: " + "x" + format(new Decimal(1).add(player.g.people.min(100).log(10).div(2)))
         },
         done() {  
-            return player.g.people.gte(100) && hasUpgrade("g", 21)
+            return player.g.people.gte(1) && hasUpgrade("g", 21)
         },
         unlocked() {
             return hasUpgrade("g", 21);
@@ -426,7 +426,7 @@ addLayer("g", {
             return "Людей слишком много! " + "/" + format(new Decimal(1).add(player.g.people.log(100))) + " тезис"
         },
         done() {  
-            return player.g.people.gte(100) && hasUpgrade("g", 21)
+            return player.g.people.gte(1000) && hasUpgrade("g", 21)
         },
         unlocked() {
             return hasUpgrade("g", 21);
@@ -468,7 +468,7 @@ upgrades: {
         currencyLayer: "l",
         currencyInternalName: "points",
         unlocked() {
-            return hasUpgrade("g", 11);
+            return hasUpgrade("g", 21);
         },
         },
 },
